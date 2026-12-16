@@ -204,6 +204,12 @@
     "atc": "L02BG03"
   },
   {
+    "principioAttivo": "Apixaban",
+    "classeId": "anticoagulanti",
+    "classeNome": "Anticoagulanti e antitrombotici",
+    "atc": "B01AF02"
+  },
+  {
     "principioAttivo": "Apremilast",
     "classeId": "immunosoppressori",
     "classeNome": "Immunosoppressori",
