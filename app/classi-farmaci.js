@@ -58,6 +58,55 @@ function renderDrugClassGroups(root, stateId, populatedIds) {
    CATEGORIA CLASSI FARMACOLOGICHE
 ========================================================= */
 
+/*
+ * Rimando testuale agli ultimi principi attivi aggiunti dall'aggiornamento AIFA.
+ * I nomi e la data stanno in data/version.json ("ultime_aggiunte", scritto dal workflow del 16);
+ * la classe si ricava dall'indice dei principi attivi, e il nome apre la classe.
+ */
+async function renderLatestDrugAdditions(additions) {
+    const box = document.getElementById("drugLatestAdditions");
+    if (!box) return;
+
+    const names = Array.isArray(additions?.principi_attivi)
+        ? additions.principi_attivi.filter(name => typeof name === "string" && name.trim())
+        : [];
+
+    if (!names.length) {
+        box.hidden = true;
+        return;
+    }
+
+    const day = new Date(additions.data);
+    const when = Number.isNaN(day.getTime())
+        ? ""
+        : ` (${day.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" })})`;
+
+    let index = [];
+    try {
+        index = await loadDrugActiveIngredientIndex();
+    } catch (_) { /* senza indice si mostrano solo i nomi */ }
+
+    const byName = new Map(index.map(entry => [normalizeDrugSearchText(entry.principioAttivo), entry]));
+
+    const shown = names.slice(0, 8);
+    const rest = Math.max(0, (Number(additions.totale) || names.length) - shown.length);
+
+    const list = shown.map(name => {
+        const entry = byName.get(normalizeDrugSearchText(name));
+        const label = escapeHtml(name);
+
+        if (entry?.classeId) {
+            return `<a href="?state=farmaci&item=${encodeURIComponent(entry.classeId)}">${label}</a>` +
+                ` (${escapeHtml(entry.classeNome || "")})`;
+        }
+
+        return label + (entry ? " (Catalogo AIFA)" : "");
+    }).join(", ");
+
+    box.innerHTML = `🆕 Ultimi principi attivi aggiunti${when}: ${list}${rest ? ` e altri ${rest}` : ""}`;
+    box.hidden = false;
+}
+
 function renderDrugClassCategory(item, data) {
     const classes = Array.isArray(item.items) ? item.items : [];
 
@@ -92,7 +141,10 @@ function renderDrugClassCategory(item, data) {
             `<strong>📚 Catalogo farmaci</strong>` +
             `<span>Ultimo controllo: ${formattedChecked}</span>` +
             `<span>Ultimo aggiornamento dei dati: ${formattedDate}</span>` +
+            `<span id="drugLatestAdditions" hidden></span>` +
             `<span>Fonte: <a href="https://www.aifa.gov.it/liste-dei-farmaci" target="_blank" rel="noopener noreferrer">AIFA — Anagrafica dei farmaci</a></span>`;
+
+        renderLatestDrugAdditions(versionData?.ultime_aggiunte);
     }
 
     content.innerHTML = `

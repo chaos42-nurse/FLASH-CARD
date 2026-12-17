@@ -97,4 +97,18 @@ prova("categorie e file dell'app coerenti (ogni categoria ha il suo JSON)", () =
     }
 });
 
+prova("ultime aggiunte AIFA in data/version.json coerenti con l'indice dei principi attivi", () => {
+    const u = leggi("data/version.json").ultime_aggiunte;
+    if (!u) return;
+    assert.match(u.data, /^\d{4}-\d{2}-\d{2}$/, "data non ISO");
+    assert.ok(Array.isArray(u.principi_attivi) && u.principi_attivi.length > 0, "elenco vuoto");
+    assert.ok(Number.isInteger(u.totale) && u.totale >= u.principi_attivi.length, "totale incoerente");
+    const norm = v => String(v).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+    const noti = new Set(indici["src/data/aifa-principi-attivi.json"].map(f => norm(f.principioAttivo)));
+    for (const n of u.principi_attivi) {
+        assert.equal(typeof n, "string");
+        assert.ok(noti.has(norm(n)), `'${n}' non e' nell'indice AIFA`);
+    }
+});
+
 console.log(`\n${ok} controlli superati`);
