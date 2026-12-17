@@ -36,6 +36,7 @@ HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; Nursing-Shot-Updater/1.0)"}
 
 MIN_ROWS = 1000          # una lista sensata ha migliaia di righe
 MIN_PRINCIPLES = 150
+MAX_LATEST = 100         # quanti nomi tenere in data/version.json (il totale resta sempre indicato)
 
 
 def log(message):
@@ -210,6 +211,14 @@ def main():
         with open(UPDATE_PATH, "w", encoding="utf-8") as handle:
             handle.write(now.strftime("%d/%m/%Y"))
         version.update({"version": int(now.strftime("%Y%m%d")), "last_updated": now.strftime("%Y-%m-%d")})
+    if fresh:
+        # Rimando nella pagina "Classi farmacologiche": solo gli ultimi aggiunti, con la data.
+        # Se questo mese non ce ne sono, resta l'elenco dell'ultimo aggiornamento che ne aveva.
+        version["ultime_aggiunte"] = {
+            "data": now.strftime("%Y-%m-%d"),
+            "totale": len(fresh),
+            "principi_attivi": fresh[:MAX_LATEST],
+        }
     save_json(VERSION_PATH, version, 2)
 
     with open(os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "aggiornamento-aifa.txt"), "w", encoding="utf-8") as handle:
